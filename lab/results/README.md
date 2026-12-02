@@ -19,6 +19,10 @@ Kết quả thực thi được lưu tại đây và dẫn từ [báo cáo cá n
 
 Các file baseline phản ánh phiên bản starter, không phải kết quả của code M1 hiện tại. Hash trong `m1-review.json` nhận diện toàn bộ `template.py` và seed tại lượt rà soát; khi tiếp tục M2–M5, hash code có thể thay đổi dù hành vi M1 được giữ nguyên.
 
+## M2 — Transactional Outbox
+
+M2: [pytest-m2.txt](pytest-m2.txt) ghi 3 test đạt; [m2-outbox.json](m2-outbox.json) lưu commit/rollback, lỗi trùng event ID và routing của payload JSON/dictionary. Tái lập kiểm tra chuẩn bằng `uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -k m2 -v`.
+
 ## Môi trường
 
 Các lệnh setup đã dùng:

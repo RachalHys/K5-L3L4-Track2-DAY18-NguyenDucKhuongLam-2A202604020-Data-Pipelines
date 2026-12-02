@@ -1,0 +1,142 @@
+{
+  "template_sha256": "db5f366e9362f9b7cf64292ba86457e1d074983e46060303d30b7f949db3f238",
+  "offset_check": {
+    "after_crash": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rows_after_crash": 3,
+    "replayed_messages": 14,
+    "after_replay": [
+      4,
+      2,
+      0,
+      5,
+      3,
+      0
+    ],
+    "next_poll_count": 0
+  },
+  "all_crash_positions": [
+    {
+      "crash_after_n": 1,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 1
+    },
+    {
+      "crash_after_n": 2,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 2
+    },
+    {
+      "crash_after_n": 3,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 3
+    },
+    {
+      "crash_after_n": 4,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 4
+    },
+    {
+      "crash_after_n": 5,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 5
+    },
+    {
+      "crash_after_n": 6,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 6
+    },
+    {
+      "crash_after_n": 7,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 7
+    },
+    {
+      "crash_after_n": 8,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 7
+    },
+    {
+      "crash_after_n": 9,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 8
+    },
+    {
+      "crash_after_n": 10,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 9
+    },
+    {
+      "crash_after_n": 11,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 10
+    },
+    {
+      "crash_after_n": 12,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 11
+    },
+    {
+      "crash_after_n": 13,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 12
+    },
+    {
+      "crash_after_n": 14,
+      "merge_matches_golden": true,
+      "replay_extra_rows": 12
+    }
+  ],
+  "custom_input": [
+    {
+      "key": "CUSTOM",
+      "value": {
+        "op": "r",
+        "lsn": 1,
+        "after": {
+          "shipment_id": "CUSTOM",
+          "depot_id": "TEST",
+          "cod_amount_vnd": 100,
+          "status": "READY"
+        }
+      }
+    },
+    {
+      "key": "CUSTOM",
+      "value": {
+        "op": "d",
+        "lsn": 2,
+        "before": null,
+        "after": null
+      }
+    },
+    {
+      "key": "CUSTOM",
+      "value": null
+    }
+  ],
+  "custom_proof": {
+    "golden_count": 0,
+    "golden_total_cod_vnd": 0,
+    "golden_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "merge_count": 0,
+    "merge_total_cod_vnd": 0,
+    "merge_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "append_baseline_count": 1,
+    "append_baseline_total_cod_vnd": 100,
+    "append_baseline_sha256": "22c58de68cd7350f9069a9712d844a60a4c49eb54b3c16faf8bc554e5ae351d9",
+    "append_count": 2,
+    "append_total_cod_vnd": 200,
+    "append_sha256": "101a0b03083accf57096839b1153fae1e5db81e337ddd25b0e66a53f6017ac1f",
+    "merge_matches_golden": true,
+    "append_corrupted": true,
+    "replay_extra_rows": 1
+  },
+  "out_of_order_partition_offsets": "passed"
+}

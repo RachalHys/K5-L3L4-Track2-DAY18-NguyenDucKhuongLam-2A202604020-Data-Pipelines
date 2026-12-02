@@ -7,111 +7,110 @@
 | Họ và tên | Nguyễn Đức Khương Lam |
 | MSSV | 2A202604020 |
 | Khóa / bài lab | K5 · L3/L4 · Track2 · Day18 |
-| Repo bài nộp | [Data-Pipelines](https://github.com/RachalHys/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines) |
-| Phiên bản hiện tại | Hoàn thành CP0/M1–M2; các mốc code và bằng chứng lưu trong lịch sử Git |
-| Môi trường thực hành | Linux WSL2, Python 3.12.3, pytest 8.4.2; uv 0.11.33 quản lý `.venv` |
+| Repo bài nộp | [Data Pipelines](https://github.com/RachalHys/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines) |
+| Môi trường thực hành | Linux WSL2, Python 3.12.3, pytest 8.4.2; quản lý môi trường bằng uv 0.11.33 |
 
 ## 2. Tóm tắt cách làm
 
-M1 sử dụng dữ liệu vận đơn LogiX-VN để so sánh một lần đọc batch với lịch sử thay đổi CDC. Sau khi tạo replication slot, chương trình nạp 10 vận đơn, cập nhật một vận đơn qua ba trạng thái rồi xóa cứng một vận đơn khác. Kết quả được lấy từ `SourceDatabase`.
+Bài lab sử dụng dữ liệu vận đơn LogiX-VN để tìm hiểu cách giữ dữ liệu nhất quán trong pipeline. M1 so sánh trạng thái hiện tại với lịch sử thay đổi; M2 ghi đơn và sự kiện bằng transactional outbox. M3 kiểm tra dữ liệu khi consumer dừng giữa chừng rồi đọc lại sự kiện.
 
-M1 đạt hai kiểm tra về batch/CDC; M2 đạt ba kiểm tra về transaction và routing. Kiểm tra bổ sung đối chiếu tham số tùy chỉnh, rollback khi outbox lỗi và nội dung message. M3–M5 chưa triển khai.
-
-Engine dùng SQLite trong RAM để mô phỏng WAL và replication slot. Kết quả này giải thích hành vi trong lab, chưa phải bằng chứng đã vận hành PostgreSQL, Kafka hoặc Debezium thật.
+Các phần M1–M3 đã được triển khai và kiểm tra theo hướng dẫn. M4–M5 chưa hoàn thành. Toàn bộ chương trình chạy cục bộ bằng engine SQLite của lab; WAL, slot và broker là mô phỏng.
 
 ## 3. Kết quả và bằng chứng
 
 ### CP0 — Chuẩn bị môi trường
 
-Môi trường `.venv` được tạo bằng uv và cài `pytest==8.4.2` từ requirements của đề. Core chạy cục bộ, không cần API key hoặc Docker. Lệnh tái lập và danh mục output nằm trong [README kết quả](../../lab/results/README.md).
-
-Lượt starter ghi nhận [10 test core thất bại](../../lab/results/pytest-core-baseline.txt) và [15 đạt, 3 thất bại ở edge/FROZEN](../../lab/results/pytest-edge-baseline.txt). Các log này được giữ làm mốc trước khi triển khai. Ở lượt rà soát M1, [checker xác nhận 17/17 file FROZEN nguyên vẹn](../../lab/results/frozen-m1-review.txt) và [smoke chạy thành công](../../lab/results/smoke-m1-review.txt).
+Môi trường Python được tách riêng và cài đúng các gói yêu cầu bằng uv. Chương trình ban đầu chạy được; các kiểm tra chức năng chưa đạt do các phần bài làm còn để trống. Log ban đầu được giữ để đối chiếu với kết quả sau khi làm bài.
 
 ### M1 — Delete Visibility
 
-Hàm [run_delete_visibility_drill](../../lab/src/template.py) tạo slot `logix_m1_slot` tại LSN 0 trước khi insert seed. Vận đơn `LX-HOP-001` được cập nhật lần lượt qua `IN_TRANSIT`, `DELIVERY_FAILED` và `COD_COLLECTED`; sau đó `LX-DEL-001` bị xóa cứng. Batch đọc trạng thái hiện tại với `since_ts_ms=0`, còn CDC đọc sự kiện theo thứ tự LSN và gồm cả tombstone.
+Từ 10 vận đơn ban đầu, chương trình cập nhật LX-HOP-001 qua ba trạng thái rồi xóa cứng LX-DEL-001. Replication slot được tạo trước khi nạp dữ liệu để CDC ghi nhận cả trạng thái ban đầu.
 
-| Nội dung đối chiếu | Batch | CDC |
+| Nội dung | Batch | CDC |
 |---|---|---|
-| Dữ liệu sau thao tác | Còn 9 vận đơn trong kết quả | Giữ lịch sử tạo, cập nhật và xóa |
-| `LX-DEL-001` | Không còn trong danh sách | Có một sự kiện `op="d"`, `before` chứa dòng trước xóa, `after=null` |
-| Tombstone của `LX-DEL-001` | Không có bản ghi sự kiện | Có một sự kiện cùng key với `value=null` |
-| Trạng thái `LX-HOP-001` | Chỉ còn `COD_COLLECTED` | `CREATED → IN_TRANSIT → DELIVERY_FAILED → COD_COLLECTED` |
-| Quan sát trạng thái trung gian | `batch_saw_intermediate_failed=false` | Có `DELIVERY_FAILED` trong lịch sử |
+| Sau khi xóa vận đơn | Còn 9 vận đơn; không có LX-DEL-001 | Có một delete event và một tombstone của vận đơn này |
+| Trạng thái của LX-HOP-001 | Chỉ còn COD_COLLECTED | Đủ CREATED → IN_TRANSIT → DELIVERY_FAILED → COD_COLLECTED |
+| Nội dung xóa | Dòng đã mất khỏi kết quả đọc | Sự kiện xóa giữ thông tin trước đó; tombstone có nội dung rỗng |
 
-Kết quả cho thấy một lần batch sau các thao tác chỉ phản ánh trạng thái còn lại của bảng. Dòng bị xóa không còn để trả về và các lần cập nhật trước đã bị trạng thái cuối ghi đè. CDC giữ các thay đổi trong WAL mô phỏng, nên vẫn thấy trạng thái trung gian và delete event. Tombstone là sự kiện có payload null, được xử lý riêng trước khi đọc `op` hoặc `after`.
-
-[Lượt kiểm tra chuẩn sau rà soát](../../lab/results/pytest-m1-review.txt) đạt **2 passed, 8 deselected**. Tám test còn lại thuộc M2–M5 không được chọn trong lượt này. [Kết quả mở rộng](../../lab/results/m1-review.json) và [output kiểm tra](../../lab/results/m1-review-checks.txt) đối chiếu thêm ba nhóm:
-
-- Seed mặc định: kiểm tra đủ danh sách batch, thứ tự bốn trạng thái và nội dung delete/tombstone.
-- Seed và ID tùy chỉnh: vận đơn theo dõi bắt đầu ở `QUEUED`; một vận đơn khác vẫn ở `DELIVERY_FAILED`, nhưng không làm sai cờ trạng thái trung gian của vận đơn theo dõi.
-- Gọi lại sau lượt tùy chỉnh: kết quả mặc định giữ nguyên, không mang trạng thái của lượt trước.
-
-JSON rà soát lưu cả đầu vào tùy chỉnh, thời điểm UTC, môi trường và SHA-256 của code/seed để đối chiếu phiên bản. [Lượt kiểm tra tài liệu và FROZEN](../../lab/results/pytest-m1-integrity.txt) đạt **18/18**, xác nhận các tài nguyên được cấp và tính nhất quán tài liệu của gói lab.
+Batch chỉ đọc trạng thái còn lại của bảng nên bỏ lỡ dòng đã xóa và các trạng thái trung gian. CDC giữ lịch sử thay đổi nên thể hiện được cả hai. Hai test M1 đều đạt. Kiểm tra thêm với seed và mã vận đơn khác cũng cho kết quả đúng, kể cả khi một vận đơn không liên quan đang ở trạng thái giao thất bại.
 
 ### M2 — Transactional Outbox
 
-Hai lần ghi đơn và outbox nằm trong cùng `db.transaction()`. Nếu có lỗi sau khi ghi đơn hoặc khi insert outbox, toàn bộ transaction được rollback. Khi thành công, event được chuyển tới topic theo `aggregatetype`, dùng `aggregateid` làm key.
+Đơn và outbox event được ghi trong cùng một transaction. Khi một lần ghi lỗi, transaction được rollback để tránh có đơn nhưng thiếu sự kiện.
 
-| Trường hợp | Kết quả quan sát |
+| Trường hợp | Kết quả |
 |---|---|
-| Ghi thành công | Một đơn và một outbox event, cùng shipment ID |
-| Lỗi giữa hai lần ghi | Hai bảng đều rỗng; WAL không còn sự kiện của transaction lỗi |
-| Trùng event ID khi ghi outbox | Đơn mới bị rollback; đơn và event đã có được giữ nguyên |
-| Routing JSON hoặc dictionary | Cùng payload; topic nhận đúng prefix tùy chọn |
-| Key và headers | Key `LX-1001`; headers có `event_id=evt-m2`, `event_type=ShipmentCreated` |
+| Ghi thành công | Có một đơn và một outbox event tương ứng |
+| Lỗi sau khi ghi đơn | Cả hai bảng đều rỗng |
+| Lỗi trùng event ID ở outbox | Đơn mới không được giữ lại; dữ liệu đã có vẫn nguyên vẹn |
+| Routing | Đúng topic, key, payload và hai header của sự kiện |
 
-[Ba test M2 đều đạt](../../lab/results/pytest-m2.txt), gồm commit, rollback và giữ thứ tự sự kiện của cùng vận đơn trong một partition. [Output bổ sung](../../lab/results/m2-outbox.json) lưu các bảng sau transaction và message thực tế. Topic mặc định của mẫu là `logix.outbox.event.Shipment`; payload chuỗi JSON được giải mã trước khi produce.
+Ba test M2 đều đạt. Các sự kiện cùng mã vận đơn được đưa vào cùng partition để giữ thứ tự. Payload chuỗi JSON và dictionary đều được xử lý đúng; prefix topic tùy chỉnh cũng được kiểm tra.
 
 ### M3 — Crash-and-Replay Proof
 
-Chưa triển khai. Bốn lượt đối chứng merge/append có và không crash, cùng count, tổng COD và SHA-256 sẽ được ghi sau khi chạy thực tế.
+Bốn lượt đối chứng dùng cùng dữ liệu nhưng có broker và sink riêng. Lượt crash dừng sau bốn thông điệp, khi dữ liệu đã ghi vào sink nhưng offset chưa được xác nhận. Sau đó consumer đọc lại từ vị trí cũ.
+
+| Lượt đối chứng | Số dòng | Tổng COD (đồng) |
+|---|---:|---:|
+| Merge không crash | 5 | 2.650.000 |
+| Merge có replay | 5 | 2.650.000 |
+| Append không crash | 12 | 7.850.000 |
+| Append có replay | 16 | 10.900.000 |
+
+Merge sau replay khớp với lượt đối chứng cả về số dòng, tổng COD và mã băm của dữ liệu. Append đã có 12 dòng ngay khi không crash vì giữ cả các lần cập nhật và bản tin retry, đồng thời không xóa dòng cũ. Replay làm tăng thêm **4 dòng và 3.050.000 đồng**; đây là phần tăng riêng do đọc lại bốn thông điệp đầu.
+
+Hai test M3 và năm test biên đều đạt. Kiểm tra thêm tại 14 vị trí crash vẫn cho merge khớp mốc. Khi crash, offset chưa tiến; sau replay, lần đọc tiếp theo không còn thông điệp. Kết quả chi tiết của các lượt được lưu kèm báo cáo để đối chiếu.
 
 ### M4 — Replication Slot Hygiene
 
-Chưa triển khai và chưa có bằng chứng hoàn thành M4.
+Chưa triển khai.
 
 ### M5 — Schema Evolution BACKWARD
 
-Chưa triển khai và chưa có bằng chứng hoàn thành M5.
+Chưa triển khai.
 
-### Tham khảo Docker/dbt (tùy chọn, không cộng điểm)
+### Bằng chứng
 
-Chưa thực hiện phần tham khảo tùy chọn.
+| Phần | Kiểm tra | Kết quả chi tiết |
+|---|---|---|
+| M1 | [Hai test đạt](../../lab/results/pytest-m1-review.txt) | [Batch và CDC](../../lab/results/m1-review.json) |
+| M2 | [Ba test đạt](../../lab/results/pytest-m2.txt) | [Outbox và routing](../../lab/results/m2-outbox.json) |
+| M3 | [Hai test đạt](../../lab/results/pytest-m3.txt), [năm test biên đạt](../../lab/results/pytest-m3-edge.txt) | [Bốn lượt đối chứng](../../lab/results/m3-crash-replay.json), [kiểm tra bổ sung](../../lab/results/m3-boundary-checks.json) |
+
+Lệnh chạy, log ban đầu và thông tin đối chiếu phiên bản được tập hợp trong [danh mục bằng chứng](../../lab/results/README.md). Phần tham khảo Docker/dbt chưa thực hiện.
 
 ## 4. Quyết định kỹ thuật
 
-Slot được tạo trước khi nạp seed để CDC ghi nhận cả trạng thái ban đầu `CREATED`. Các sự kiện được duyệt theo thứ tự LSN do engine cung cấp; chỉ lấy trạng thái có `after` của đúng vận đơn được theo dõi. Cờ trạng thái trung gian của batch cũng lọc theo shipment ID để tránh nhầm với vận đơn khác đang giao thất bại.
+Ghi đơn và outbox cùng transaction giúp xử lý lỗi ngay trong lần ghi, giữ hai bảng nhất quán. Ở phía consumer, dữ liệu được ghi trước và offset chỉ được xác nhận sau khi hoàn tất batch. Nếu crash xảy ra, việc đọc lại là có thể dự kiến được.
 
-Delete event và tombstone được thu thập riêng: delete mang thông tin dòng trước xóa, còn tombstone có `value=None`. Việc phân nhánh theo payload trước khi đọc trường bảo đảm xử lý được tombstone. Hai cờ của batch và các danh sách CDC đều được tính từ kết quả đọc thực tế.
-
-M2 dùng transaction của engine thay vì ghi và tự xóa bù khi lỗi. Cách này giữ cả dữ liệu nghiệp vụ lẫn sự kiện nguyên tử. Key được chuyển thành chuỗi trước khi routing để cùng aggregate ID dùng cùng cách phân partition.
+Merge được chọn để giữ trạng thái hiện tại theo mã vận đơn. Engine kiểm tra thứ tự sự kiện và giữ dấu xóa, giúp sự kiện cũ không ghi đè dữ liệu mới hoặc làm sống lại dòng đã xóa. Append được giữ làm đối chứng để thấy rõ ảnh hưởng của việc lưu mọi lần thay đổi và replay.
 
 ## 5. Khó khăn và cách xử lý
 
-Khi setup, shell chưa có lệnh `python` ngoài môi trường ảo. Python 3.12.3 có sẵn qua `/usr/bin/python3`; uv dùng interpreter này để tạo `.venv`, sau đó các lệnh lab chạy bằng `uv run --no-project python`.
+Lúc chuẩn bị, máy chưa nhận lệnh Python theo cách viết trong hướng dẫn. Sau khi dùng bản Python có sẵn để tạo môi trường riêng bằng uv, các lệnh của lab chạy được bình thường.
 
-M1 chưa ghi nhận lỗi mới trong các lượt kiểm tra đã lưu. Hai tình huống cần chú ý là payload null và một vận đơn khác có trạng thái `DELIVERY_FAILED`; cả hai được kiểm tra trong bằng chứng M1.
+Hai điểm cần chú ý khi xử lý CDC là tombstone có nội dung rỗng và sự kiện có thể được đọc lại. Tombstone được kiểm tra trước khi truy cập nội dung; đối chứng append không crash giúp tách phần sai khác vốn có của append khỏi phần tăng thêm do replay.
 
 ## 6. Tự đánh giá và sử dụng AI
 
 | Checkpoint | Trạng thái |
 |---|---|
-| CP0 — Setup | Đã tạo môi trường, chạy starter và lưu log ban đầu |
-| CP1 — M1 | Đã triển khai, kiểm tra chuẩn và mở rộng; có báo cáo và bằng chứng |
-| CP2 — M2 | Đạt 3/3 test; kiểm tra thêm payload, headers và lỗi ghi outbox |
-| CP3–CP5 — M3–M5 | Chưa triển khai |
-| Tự kiểm toàn bài và nộp | Chưa hoàn thành; M3–M5 còn TODO |
+| CP0 — Setup | Đã chuẩn bị môi trường và lưu log ban đầu |
+| CP1 — M1 | Hoàn thành hai test và kiểm tra đầu vào tùy chỉnh |
+| CP2 — M2 | Hoàn thành ba test; đối chiếu thêm lỗi outbox và routing |
+| CP3 — M3 | Hoàn thành hai test chính, năm test biên và bốn lượt đối chứng |
+| CP4 — M4 | Chưa triển khai |
+| CP5 — M5 | Chưa triển khai |
 
-M1–M2 đã có bằng chứng cho các hành vi trong rubric. Tổng bài chưa đáp ứng điều kiện đạt vì M3–M5 chưa hoàn thành. Kiểm tra bổ sung chỉ bao phủ các trường hợp được nêu, trong phạm vi engine mô phỏng.
+M1–M3 đã có kết quả và bằng chứng theo tiêu chí của đề. Bài chưa tự kiểm toàn bộ ở mốc này vì M4–M5 chưa hoàn thành.
 
 Tôi sử dụng Codex (OpenAI) hỗ trợ xây dựng và rà soát bài làm, phân tích kết quả và biên tập báo cáo.
 
 ## 7. Tài liệu tham khảo
 
-- [Hướng dẫn thực hành](../../docs/student_guide.md) và [bài tập](../../docs/exercises.md): trình tự M1 và đầu ra cần đối chiếu.
-- [Checkpoint](../../docs/CHECKPOINTS.md), [rubric](../../docs/RUBRIC.md) và [submission](../../docs/SUBMISSION.md): tiêu chí, bằng chứng và cấu trúc bài nộp.
-- [Quy định lab](../../docs/RULES.md): phạm vi file, FROZEN, dữ liệu và tính trung thực của bằng chứng.
-- [Phạm vi mô phỏng](../../docs/references/README.md) và [engine được cấp](../../lab/src/pipeline_engine.py): hành vi SQLite, WAL, slot và CDC trong lab.
+- [Hướng dẫn thực hành](../../docs/student_guide.md) và [bài tập](../../docs/exercises.md): trình tự thực hiện và đầu ra cần đối chiếu.
+- [Checkpoint](../../docs/CHECKPOINTS.md), [rubric](../../docs/RUBRIC.md) và [hướng dẫn nộp bài](../../docs/SUBMISSION.md): tiêu chí hoàn thành và bằng chứng.
+- [Phạm vi mô phỏng](../../docs/references/README.md), [engine được cấp](../../lab/src/pipeline_engine.py) và [mã nguồn bài làm](../../lab/src/template.py): cơ sở giải thích hành vi và kết quả.
 
-Bài làm sử dụng tài liệu và dữ liệu được cấp trong repo; chưa dùng tài liệu kỹ thuật bên ngoài.
+Bài làm sử dụng tài liệu và dữ liệu được cấp trong repo.

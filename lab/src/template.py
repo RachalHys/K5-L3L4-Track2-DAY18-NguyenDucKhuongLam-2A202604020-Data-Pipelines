@@ -164,7 +164,7 @@ def consume_batch_with_sink(
     sink: CodSinkTable,
     crash_after_n: Optional[int] = None,
 ) -> int:
-    """TODO 4: Consume uncommitted messages from `broker` (in LSN order via `poll_ordered_by_lsn`)
+    """Consume uncommitted messages from `broker` (in LSN order via `poll_ordered_by_lsn`)
     and apply them to `sink` using at-least-once semantics (write sink BEFORE committing offset).
 
     Requirements:
@@ -181,16 +181,40 @@ def consume_batch_with_sink(
            for every touched partition.
         6. Return number of processed messages.
     """
-    # TODO 4: Replace placeholder with at-least-once consumer loop.
-    _ = (broker, topic, group_id, sink, crash_after_n)
-    return 0
+    messages = broker.poll_ordered_by_lsn(topic, group_id)
+    processed = 0
+    max_offset_by_partition = {}
+    for msg in messages:
+        max_offset_by_partition[msg.partition] = max(
+            max_offset_by_partition.get(msg.partition, -1), msg.offset
+        )
+        if msg.value is not None:
+            op = msg.value["op"]
+            lsn = int(msg.value["lsn"])
+            if op in ("c", "u", "r"):
+                row = msg.value["after"]
+                write = sink.upsert_shipment if sink.mode == "merge" else sink.append_shipment
+                write(
+                    row["shipment_id"], row["depot_id"], row["cod_amount_vnd"], row["status"], lsn
+                )
+            elif op == "d" and sink.mode == "merge":
+                before = msg.value.get("before") or {}
+                sink.delete_shipment(before.get("shipment_id", msg.key), lsn)
+        processed += 1
+        if crash_after_n is not None and processed == crash_after_n:
+            raise SimulatedCrashError(f"Consumer crashed after {processed} messages")
+
+    # Commit only after the whole batch succeeds, including tombstone offsets.
+    for partition, highest_offset in max_offset_by_partition.items():
+        broker.commit_offset(topic, group_id, partition, highest_offset + 1)
+    return processed
 
 
 def run_crash_and_replay_proof(
     events_path: Optional[Path] = None,
     crash_after_n: int = 4,
 ) -> Dict[str, Any]:
-    """TODO 5: Run the primary LAB 18 grading proof on `raw-data/logix_cod_events.jsonl`:
+    """Run the primary LAB 18 grading proof on `raw-data/logix_cod_events.jsonl`:
     1. Golden Run (Merge Sink, no crash) -> golden_count, golden_total_cod_vnd, golden_sha256
     2. Crash-and-Replay on Merge Sink (crash after `crash_after_n` msgs before offset commit,
        catch SimulatedCrashError, then replay from prior uncommitted offsets) -> merge_* metrics
@@ -214,25 +238,47 @@ def run_crash_and_replay_proof(
         - append_baseline_sha256: str
         - replay_extra_rows: int (append_count - append_baseline_count)
     """
-    # TODO 5: Implement Golden Run vs. Merge Crash-Replay vs. Append Crash-Replay.
-    _ = (events_path, crash_after_n)
-    return {
-        "golden_count": 0,
-        "golden_total_cod_vnd": 0,
-        "golden_sha256": "",
-        "merge_count": 0,
-        "merge_total_cod_vnd": 0,
-        "merge_sha256": "",
-        "merge_matches_golden": False,
-        "append_count": 0,
-        "append_total_cod_vnd": 0,
-        "append_sha256": "",
-        "append_corrupted": False,
-        "append_baseline_count": 0,
-        "append_baseline_total_cod_vnd": 0,
-        "append_baseline_sha256": "",
-        "replay_extra_rows": 0,
-    }
+    if events_path is None:
+        events_path = RAW_DATA_DIR / "logix_cod_events.jsonl"
+    events = [
+        json.loads(line)
+        for line in events_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    topic = "logix.public.cod_shipments"
+
+    def run(mode: str, crash_after: Optional[int]) -> CodSinkTable:
+        broker = LocalKafkaBroker()
+        broker.create_topic(topic, num_partitions=6)
+        for event in events:
+            broker.produce(topic, key=event["key"], value=event["value"])
+        sink = CodSinkTable(mode=mode)
+        try:
+            consume_batch_with_sink(broker, topic, "logix-proof", sink, crash_after)
+        except SimulatedCrashError:
+            consume_batch_with_sink(broker, topic, "logix-proof", sink)
+        return sink
+
+    result = {}
+    for prefix, mode, crash_after in (
+        ("golden", "merge", None),
+        ("merge", "merge", crash_after_n),
+        ("append_baseline", "append", None),
+        ("append", "append", crash_after_n),
+    ):
+        sink = run(mode, crash_after)
+        result[f"{prefix}_count"] = sink.row_count()
+        result[f"{prefix}_total_cod_vnd"] = sink.total_cod_vnd()
+        result[f"{prefix}_sha256"] = sink.sha256_checksum()
+    metrics = ("count", "total_cod_vnd", "sha256")
+    result["merge_matches_golden"] = all(
+        result[f"merge_{metric}"] == result[f"golden_{metric}"] for metric in metrics
+    )
+    result["append_corrupted"] = any(
+        result[f"append_{metric}"] != result[f"golden_{metric}"] for metric in metrics
+    )
+    result["replay_extra_rows"] = result["append_count"] - result["append_baseline_count"]
+    return result
 
 
 # =============================================================================

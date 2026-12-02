@@ -23,6 +23,22 @@ Các file baseline phản ánh phiên bản starter, không phải kết quả c
 
 M2: [pytest-m2.txt](pytest-m2.txt) ghi 3 test đạt; [m2-outbox.json](m2-outbox.json) lưu commit/rollback, lỗi trùng event ID và routing của payload JSON/dictionary. Tái lập kiểm tra chuẩn bằng `uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -k m2 -v`.
 
+## M3 — Crash và replay
+
+[pytest-m3.txt](pytest-m3.txt) ghi hai test đạt; [pytest-m3-edge.txt](pytest-m3-edge.txt) ghi năm test biên đạt. [Bốn lượt đối chứng](m3-crash-replay.json) lưu count, tổng COD và SHA-256 đầy đủ. [Kiểm tra bổ sung](m3-boundary-checks.json) lưu 14 vị trí crash, offset trước/sau replay và đầu vào tùy chỉnh.
+
+```bash
+uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -k m3 -v
+uv run --no-project python lab/tools/test_lab.py lab/tests/test_edge_cases.py -q
+uv run --no-project python - <<'PY'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, str(Path('lab/src').resolve()))
+from template import run_crash_and_replay_proof
+print(json.dumps(run_crash_and_replay_proof(), indent=2))
+PY
+```
+
 ## Môi trường
 
 Các lệnh setup đã dùng:

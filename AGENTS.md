@@ -18,6 +18,12 @@
   the report's self-assessment section; leave conversational and approval history out
   of the submitted report. Never invent results, personal actions or measurements.
 - Use professional, neutral, concise Vietnamese for the report and explanations.
+  Keep the report natural and readable as an individual student's submission.
+  Focus on what was implemented, the observed results and their meaning. Put
+  reproduction commands and commit/file details in the evidence index rather
+  than scattering them through the narrative. Do not split authorship per task.
+  Keep raw hashes, commit IDs and code listings out of the main report narrative;
+  use descriptive links to evidence and explain comparisons in natural prose.
   Retain API names and lab terms. Explain implementation in prose, use tables for
   comparisons, and link claims directly to code and generated evidence. Keep setup
   and reproduction commands in `lab/results/README.md` when useful.

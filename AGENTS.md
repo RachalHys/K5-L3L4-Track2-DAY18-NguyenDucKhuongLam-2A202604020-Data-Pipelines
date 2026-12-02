@@ -41,5 +41,5 @@
   failed and unrun checks. Keep progress checkpoints outside the lab deliverables
   under `~/.local/share/codex-work/`.
 - Commit completed milestones with their code, evidence and report. The user
-  requires at least seven minutes of real time between major commits. Use actual
+  requires at least ten minutes of real time between major commits. Use actual
   timestamps; do not backdate commits. Push only the reviewed, validated result.

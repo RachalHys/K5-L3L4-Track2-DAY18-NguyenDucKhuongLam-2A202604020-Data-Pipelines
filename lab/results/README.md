@@ -39,6 +39,12 @@ print(json.dumps(run_crash_and_replay_proof(), indent=2))
 PY
 ```
 
+## M4 — Replication Slot Hygiene
+
+M4: [pytest-m4.txt](pytest-m4.txt) ghi một test đạt. [Kết quả slot hygiene](m4-slot-hygiene.json) đối chiếu lag, heartbeat, reclaim, các mức ghi 0/1/12/25 và ngưỡng bằng đúng lag. Tái lập bằng `uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -k m4 -v`.
+
+[Lượt đối chiếu M1–M4](pytest-m1-m4.txt) đạt tám test, bỏ chọn hai test M5 chưa triển khai.
+
 ## Môi trường
 
 Các lệnh setup đã dùng:
@@ -60,6 +66,9 @@ uv run --no-project python lab/src/template.py 2>&1 | tee lab/results/smoke-m1-r
 `8 deselected` là tám test M2–M5 không được chọn trong lượt M1. Smoke chạy sạch cũng chưa chứng minh các TODO còn lại đã đúng. Đọc summary và exit code của từng lệnh.
 
 ## Kiểm tra mở rộng M1
+
+<details>
+<summary>Cách tái lập lượt kiểm tra bổ sung</summary>
 
 Lượt bổ sung kiểm tra đủ thứ tự trạng thái, payload delete/tombstone, đầu vào tùy chỉnh và tính độc lập giữa các lần gọi. Seed tùy chỉnh có một vận đơn khác vẫn ở `DELIVERY_FAILED` để phát hiện trường hợp tính nhầm cờ trạng thái của vận đơn đang theo dõi. Dữ liệu tạm được tạo ngoài raw-data và tự xóa sau khi dùng.
 
@@ -145,6 +154,8 @@ print('Template SHA-256:', evidence['template_sha256'])
 print('Seed SHA-256:', evidence['seed_sha256'])
 PY
 ```
+
+</details>
 
 Sau khi có đủ bằng chứng được liên kết, kiểm tra tính toàn vẹn và nội dung tài liệu:
 

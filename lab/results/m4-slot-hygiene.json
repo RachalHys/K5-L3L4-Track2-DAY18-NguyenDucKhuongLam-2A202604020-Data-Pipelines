@@ -1,0 +1,45 @@
+{
+  "template_sha256": "f7daf9d46f8b4dd0415c6d87fdfa42801a0d38225178cfd1d6d5f63d3106b934",
+  "default": {
+    "lag_while_paused_bytes": 50918,
+    "alert_triggered": true,
+    "lag_after_heartbeat_bytes": 0,
+    "retained_wal_after_drop_bytes": 0
+  },
+  "noise_cases": [
+    {
+      "noise_writes": 0,
+      "lag_while_paused_bytes": 0,
+      "alert_triggered": false,
+      "lag_after_heartbeat_bytes": 0,
+      "retained_wal_after_drop_bytes": 0
+    },
+    {
+      "noise_writes": 1,
+      "lag_while_paused_bytes": 4243,
+      "alert_triggered": false,
+      "lag_after_heartbeat_bytes": 0,
+      "retained_wal_after_drop_bytes": 0
+    },
+    {
+      "noise_writes": 12,
+      "lag_while_paused_bytes": 50918,
+      "alert_triggered": true,
+      "lag_after_heartbeat_bytes": 0,
+      "retained_wal_after_drop_bytes": 0
+    },
+    {
+      "noise_writes": 25,
+      "lag_while_paused_bytes": 106090,
+      "alert_triggered": true,
+      "lag_after_heartbeat_bytes": 0,
+      "retained_wal_after_drop_bytes": 0
+    }
+  ],
+  "threshold_equal_to_lag": {
+    "lag_while_paused_bytes": 50918,
+    "alert_triggered": false,
+    "lag_after_heartbeat_bytes": 0,
+    "retained_wal_after_drop_bytes": 0
+  }
+}

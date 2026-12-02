@@ -1,51 +1,38 @@
-# Bằng chứng chạy bài — Lab 18
+# Kết quả thực hành — Lab 18
 
-Kết quả thực thi được lưu tại đây và dẫn từ [báo cáo cá nhân](../../report/individual/2A202604020_NguyenDucKhuongLam.md). Lệnh chạy từ root repo, dùng môi trường uv đã cài theo `lab/config/requirements.txt`. JSON và log được giữ nguyên; khi chạy thêm lượt đối chiếu, dùng tên mới để giữ bằng chứng cũ.
+[Báo cáo cá nhân](../../report/individual/2A202604020_NguyenDucKhuongLam.md) trình bày cách làm và nhận xét. Thư mục này lưu output chạy thật và các lệnh đối chiếu. Lệnh chạy từ root repo bằng môi trường uv.
 
-## Danh mục bằng chứng
+## Kết quả hoàn thiện
 
-| File | Phạm vi và kết quả |
-|---|---|
-| [pytest-core-baseline.txt](pytest-core-baseline.txt) | Starter trước khi triển khai: 10 test chức năng thất bại |
-| [pytest-edge-baseline.txt](pytest-edge-baseline.txt) | Starter: 15 đạt, 3 thất bại; lỗi thuộc các TODO M3 |
-| [pytest-m1.txt](pytest-m1.txt) | Lượt kiểm tra M1 ban đầu: 2 đạt, 8 bỏ chọn |
-| [m1-delete-visibility.json](m1-delete-visibility.json) | Quan sát ban đầu với seed mặc định và seed tùy chỉnh |
-| [pytest-m1-review.txt](pytest-m1-review.txt) | Kiểm tra M1 sau rà soát: 2 đạt, 8 bỏ chọn |
-| [m1-review.json](m1-review.json) | Kết quả, đầu vào tùy chỉnh, môi trường, thời điểm UTC và SHA-256 code/seed |
-| [m1-review-checks.txt](m1-review-checks.txt) | Output ba nhóm kiểm tra mở rộng M1 |
-| [frozen-m1-review.txt](frozen-m1-review.txt) | Kiểm tra tính toàn vẹn 17 file FROZEN |
-| [smoke-m1-review.txt](smoke-m1-review.txt) | Starter chạy thành công; M2–M5 còn TODO |
-| [pytest-m1-integrity.txt](pytest-m1-integrity.txt) | 18 kiểm tra FROZEN và tính nhất quán tài liệu của gói lab đều đạt |
+| Phạm vi | Log | Kết quả |
+|---|---|---|
+| Core M1–M5 | [Kiểm tra core](pytest-core.txt) | 10 đạt |
+| Edge và FROZEN | [Kiểm tra edge](pytest-edge.txt) | 18 đạt |
+| Tính nhất quán tài liệu | [Kiểm tra sau rà soát](pytest-content-ta.txt) | 5 đạt |
+| File khóa | [FROZEN](frozen-final.txt) | 17/17 khớp bản phát hành |
+| Chạy chương trình | [Smoke](smoke-final.txt) | Thành công, cả năm phần có kết quả |
 
-Các file baseline phản ánh phiên bản starter, không phải kết quả của code M1 hiện tại. Hash trong `m1-review.json` nhận diện toàn bộ `template.py` và seed tại lượt rà soát; khi tiếp tục M2–M5, hash code có thể thay đổi dù hành vi M1 được giữ nguyên.
+[Kết quả đối chiếu cuối](final-observations.json) được tạo từ phiên bản code hoàn thiện. File lưu đầu ra M1–M5, thông tin môi trường, SHA-256 code/dữ liệu và kiểm tra thêm về crash liên tiếp, tombstone, schema có nhiều lỗi.
 
-## M2 — Transactional Outbox
+[Rà soát trước khi nộp](review-final.txt) đối chiếu chữ ký hàm, file khóa, liên kết, kết quả từng phần và vệ sinh bài nộp.
 
-M2: [pytest-m2.txt](pytest-m2.txt) ghi 3 test đạt; [m2-outbox.json](m2-outbox.json) lưu commit/rollback, lỗi trùng event ID và routing của payload JSON/dictionary. Tái lập kiểm tra chuẩn bằng `uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -k m2 -v`.
+[Đối chiếu theo rubric](ta-review.txt) kiểm tra riêng trạng thái cuối và phép tính COD trực tiếp từ dữ liệu sự kiện, độc lập với consumer/sink của bài làm.
 
-## M3 — Crash và replay
+## Bằng chứng theo milestone
 
-[pytest-m3.txt](pytest-m3.txt) ghi hai test đạt; [pytest-m3-edge.txt](pytest-m3-edge.txt) ghi năm test biên đạt. [Bốn lượt đối chứng](m3-crash-replay.json) lưu count, tổng COD và SHA-256 đầy đủ. [Kiểm tra bổ sung](m3-boundary-checks.json) lưu 14 vị trí crash, offset trước/sau replay và đầu vào tùy chỉnh.
+| Phần | Kiểm tra | Quan sát |
+|---|---|---|
+| M1 | [Hai test đạt](pytest-m1-review.txt) | [Seed mặc định và tùy chỉnh](m1-review.json) |
+| M2 | [Ba test đạt](pytest-m2.txt) | [Transaction, rollback và routing](m2-outbox.json) |
+| M3 | [Hai test chính](pytest-m3.txt), [năm test biên](pytest-m3-edge.txt) | [Bốn lượt đối chứng](m3-crash-replay.json), [14 vị trí crash](m3-boundary-checks.json) |
+| M4 | [Một test đạt](pytest-m4.txt) | [Lag, heartbeat và reclaim](m4-slot-hygiene.json) |
+| M5 | [Hai test đạt](pytest-m5.txt) | [Schema trên phiên bản hoàn thiện](final-observations.json) |
 
-```bash
-uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -k m3 -v
-uv run --no-project python lab/tools/test_lab.py lab/tests/test_edge_cases.py -q
-uv run --no-project python - <<'PY'
-import json, sys
-from pathlib import Path
-sys.path.insert(0, str(Path('lab/src').resolve()))
-from template import run_crash_and_replay_proof
-print(json.dumps(run_crash_and_replay_proof(), indent=2))
-PY
-```
+M3 gồm merge không crash, merge có replay, append không crash và append có replay. Merge giữ 5 dòng, 2.650.000 đồng và cùng SHA-256; append tăng từ 12 lên 16 dòng, thêm 3.050.000 đồng do replay bốn thông điệp đầu.
 
-## M4 — Replication Slot Hygiene
+Các JSON theo milestone phản ánh code tại lúc thu thập; hash toàn file có thể khác sau khi hoàn thiện các phần tiếp theo và dọn thông báo smoke. Phiên bản cuối được đối chiếu trong `final-observations.json`. Các mốc thực hiện nằm trong lịch sử Git.
 
-M4: [pytest-m4.txt](pytest-m4.txt) ghi một test đạt. [Kết quả slot hygiene](m4-slot-hygiene.json) đối chiếu lag, heartbeat, reclaim, các mức ghi 0/1/12/25 và ngưỡng bằng đúng lag. Tái lập bằng `uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -k m4 -v`.
-
-[Lượt đối chiếu M1–M4](pytest-m1-m4.txt) đạt tám test, bỏ chọn hai test M5 chưa triển khai.
-
-## Môi trường
+## Môi trường và tự kiểm
 
 Các lệnh setup đã dùng:
 
@@ -54,18 +41,37 @@ uv venv --python /usr/bin/python3 .venv
 uv pip install --python .venv/bin/python -r lab/config/requirements.txt
 ```
 
-## Kiểm tra chuẩn M1
+Các lệnh tạo log nộp bài:
 
 ```bash
 set -o pipefail
-uv run --no-project python lab/tools/check_frozen.py 2>&1 | tee lab/results/frozen-m1-review.txt
-uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -k m1 -v 2>&1 | tee lab/results/pytest-m1-review.txt
-uv run --no-project python lab/src/template.py 2>&1 | tee lab/results/smoke-m1-review.txt
+uv run --no-project python lab/tools/check_frozen.py 2>&1 | tee lab/results/frozen-final.txt
+uv run --no-project python lab/tools/test_lab.py lab/tests/autograder -q 2>&1 | tee lab/results/pytest-core.txt
+uv run --no-project python lab/tools/test_lab.py lab/tests/test_edge_cases.py lab/tests/test_frozen.py -q 2>&1 | tee lab/results/pytest-edge.txt
+uv run --no-project python lab/tools/test_lab.py lab/tests/test_content_scope.py -q 2>&1 | tee lab/results/pytest-content.txt
+uv run --no-project python lab/src/template.py 2>&1 | tee lab/results/smoke-final.txt
 ```
 
-`8 deselected` là tám test M2–M5 không được chọn trong lượt M1. Smoke chạy sạch cũng chưa chứng minh các TODO còn lại đã đúng. Đọc summary và exit code của từng lệnh.
+Đọc summary và exit code của từng lệnh. Để kiểm tra riêng một milestone, thêm `-k m1` đến `-k m5` vào lệnh autograder. Khi lưu lượt bổ sung, dùng tên mới để giữ output cũ; không sửa tay log hoặc JSON. Phần Docker/dbt là tham khảo, không có log pytest riêng.
 
-## Kiểm tra mở rộng M1
+## Log ban đầu và kiểm tra bổ sung
+
+<details>
+<summary>Các lượt trước khi hoàn thiện toàn bài</summary>
+
+- [Core starter](pytest-core-baseline.txt): 10 test thất bại do các TODO chưa triển khai.
+- [Edge starter](pytest-edge-baseline.txt): 15 đạt, 3 thất bại ở các TODO M3.
+- [Test M1 ban đầu](pytest-m1.txt) và [quan sát ban đầu](m1-delete-visibility.json).
+- [Output kiểm tra mở rộng M1](m1-review-checks.txt), [FROZEN](frozen-m1-review.txt), [smoke](smoke-m1-review.txt) và [18 kiểm tra tính toàn vẹn](pytest-m1-integrity.txt).
+- [Đối chiếu M1–M4](pytest-m1-m4.txt): tám test đạt, hai test M5 chưa được chọn.
+- [Kiểm tra nội dung ban đầu](pytest-content.txt): năm test đạt trước lượt rà soát bổ sung.
+- [Các trường hợp schema bổ sung](m5-schema-evolution.json): lượt kiểm tra M5 trước khi dọn thông báo smoke; gồm giá trị mặc định 0, false, null và trường tùy chọn.
+
+Các log này giữ nguyên trạng thái của từng lượt, không thay cho kết quả kiểm tra cuối.
+
+</details>
+
+## Tái lập kiểm tra bổ sung M1
 
 <details>
 <summary>Cách tái lập lượt kiểm tra bổ sung</summary>
@@ -156,16 +162,3 @@ PY
 ```
 
 </details>
-
-Sau khi có đủ bằng chứng được liên kết, kiểm tra tính toàn vẹn và nội dung tài liệu:
-
-```bash
-set -o pipefail
-uv run --no-project python lab/tools/test_lab.py lab/tests/test_frozen.py lab/tests/test_content_scope.py -q 2>&1 | tee lab/results/pytest-m1-integrity.txt
-```
-
-## Kiểm tra cuối bài
-
-Theo [quy định nộp bài](../../docs/SUBMISSION.md), sau khi hoàn thành các milestone cần tạo `pytest-core.txt` và `pytest-edge.txt` bằng lệnh kiểm tra toàn bộ. Hai file này chưa được tạo ở mốc M1. Báo cáo M3 cần dẫn đủ merge không crash, merge có replay, append không crash và append có replay, đồng thời nêu phần tăng thêm do replay.
-
-Phần Docker/dbt là tham khảo, không yêu cầu log pytest riêng. Giữ secret, cache và môi trường ảo ngoài bài nộp.

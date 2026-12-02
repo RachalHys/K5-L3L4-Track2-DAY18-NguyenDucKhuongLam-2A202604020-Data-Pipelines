@@ -1,0 +1,5 @@
+PASS: independent event fold confirms five shipment IDs, final statuses, total COD and merge checksum
+PASS: independent append/replay arithmetic confirms 12 to 16 rows and 3050000 VND replay delta
+PASS: final M1, M2 and M4 evidence satisfies every corresponding rubric condition
+PASS: final M5 evidence identifies rejected fields and reasons; rejected schemas are not registered
+PASS: all five rubric criteria have executable evidence; no functional correction identified in this review

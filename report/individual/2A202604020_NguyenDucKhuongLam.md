@@ -12,17 +12,17 @@
 
 ## 2. Tóm tắt cách làm
 
-Bài lab tìm hiểu cách giữ dữ liệu vận đơn LogiX-VN nhất quán khi có cập nhật, xóa hoặc đọc lại sự kiện. Bài làm lần lượt so sánh batch với CDC, áp dụng transactional outbox, thử crash/replay và xử lý WAL bị giữ lại.
+Bài lab tìm hiểu cách giữ dữ liệu vận đơn LogiX-VN nhất quán khi có cập nhật, xóa hoặc đọc lại sự kiện. Bài làm lần lượt so sánh batch với CDC, áp dụng transactional outbox, thử crash/replay, xử lý WAL bị giữ lại và kiểm tra thay đổi schema.
 
-Môi trường Python được tách riêng và cài đúng các gói của đề. M1–M4 đã được thực hiện trên engine SQLite của lab; WAL, slot, broker và registry là mô phỏng cục bộ.
+Môi trường Python được tách riêng và cài đúng các gói của đề. Cả năm phần được thực hiện trên engine SQLite của lab; WAL, slot, broker và registry là mô phỏng cục bộ.
 
 ## 3. Kết quả và bằng chứng
 
 ### M1 — Delete Visibility
 
-Sau khi nạp 10 vận đơn, chương trình cập nhật LX-HOP-001 qua ba trạng thái rồi xóa cứng LX-DEL-001. Batch còn 9 vận đơn, không thấy dòng đã xóa và chỉ giữ trạng thái cuối COD_COLLECTED.
+Sau khi nạp 10 vận đơn, chương trình cập nhật LX-HOP-001 qua ba trạng thái rồi xóa cứng LX-DEL-001. Batch còn 9 vận đơn và không thấy dòng đã xóa. Vận đơn được cập nhật chỉ còn trạng thái cuối COD_COLLECTED.
 
-CDC ghi nhận một delete event, một tombstone và đủ chuỗi CREATED → IN_TRANSIT → DELIVERY_FAILED → COD_COLLECTED. Kết quả cho thấy batch phản ánh trạng thái hiện tại, còn CDC giữ được lịch sử thay đổi. Slot được tạo trước khi nạp dữ liệu để ghi nhận cả trạng thái ban đầu.
+CDC ghi nhận một delete event, một tombstone và đủ chuỗi CREATED → IN_TRANSIT → DELIVERY_FAILED → COD_COLLECTED. Tombstone có nội dung rỗng nên được xử lý riêng. Kết quả cho thấy batch phản ánh trạng thái hiện tại, còn CDC giữ được lịch sử thay đổi. Slot được tạo trước khi nạp dữ liệu để ghi nhận cả trạng thái ban đầu.
 
 ### M2 — Transactional Outbox
 
@@ -43,7 +43,7 @@ Bốn lượt đối chứng dùng cùng dữ liệu nhưng có broker và sink 
 
 Merge sau replay khớp với lượt đối chứng cả về số dòng, tổng COD và mã băm dữ liệu. Append đã có 12 dòng khi không crash vì giữ cả các lần cập nhật và bản tin retry, đồng thời không xóa dòng cũ. Replay làm tăng thêm **4 dòng và 3.050.000 đồng**; đây là phần tăng riêng do đọc lại bốn thông điệp đầu.
 
-Kiểm tra thêm tại 14 vị trí crash vẫn cho merge khớp mốc. Offset chưa tiến khi crash; sau replay, lần đọc tiếp theo không còn thông điệp. Tombstone cũng được xử lý an toàn.
+Kiểm tra thêm tại 14 vị trí crash và hai lần crash liên tiếp vẫn cho merge khớp mốc. Offset chưa tiến khi crash; sau replay, lần đọc tiếp theo không còn thông điệp. Tombstone cũng được xử lý an toàn.
 
 ### M4 — Replication Slot Hygiene
 
@@ -53,7 +53,16 @@ Các lượt với số lần ghi và ngưỡng khác cũng cho kết quả phù
 
 ### M5 — Schema Evolution BACKWARD
 
-Chưa triển khai.
+Schema mới được so với phiên bản gần nhất đã đăng ký. Kết quả trên bốn schema của đề:
+
+| Schema | Thay đổi | Kết quả |
+|---|---|---|
+| v1 | Bản đầu tiên | Chấp nhận, đăng ký version 1 |
+| v2 | Thêm phí COD có giá trị mặc định | Chấp nhận, đăng ký version 2 |
+| v3 | Thêm mã thông quan bắt buộc, không có mặc định | Từ chối và nêu trường gây lỗi |
+| v4 | Đổi tiền COD từ số nguyên sang chuỗi | Từ chối và nêu kiểu dữ liệu thay đổi |
+
+Sau hai lần từ chối, registry vẫn có hai phiên bản và giữ v2 làm bản mới nhất. Phần kiểm tra áp dụng đúng các quy tắc BACKWARD giản lược của lab.
 
 ### Bằng chứng
 
@@ -63,8 +72,9 @@ Chưa triển khai.
 | M2 | [Ba test đạt](../../lab/results/pytest-m2.txt) | [Outbox và routing](../../lab/results/m2-outbox.json) |
 | M3 | [Hai test đạt](../../lab/results/pytest-m3.txt) | [Bốn lượt đối chứng](../../lab/results/m3-crash-replay.json) |
 | M4 | [Một test đạt](../../lab/results/pytest-m4.txt) | [Lag và phục hồi](../../lab/results/m4-slot-hygiene.json) |
+| M5 | [Hai test đạt](../../lab/results/pytest-m5.txt) | [Schema và lý do từ chối trên bản hoàn thiện](../../lab/results/final-observations.json) |
 
-Lệnh chạy và log ban đầu nằm trong [danh mục bằng chứng](../../lab/results/README.md). Phần tham khảo Docker/dbt không thực hiện.
+Các kết quả được [đối chiếu lại trên phiên bản hoàn thiện](../../lab/results/final-observations.json). Lệnh chạy và log ban đầu nằm trong [danh mục bằng chứng](../../lab/results/README.md). Phần tham khảo Docker/dbt không thực hiện.
 
 ## 4. Quyết định kỹ thuật
 
@@ -80,7 +90,7 @@ Phần cần chú ý nhất là phân biệt sự kiện xóa với tombstone v�
 
 ## 6. Tự đánh giá và sử dụng AI
 
-M1–M4 đã hoàn thành các kiểm tra theo đề; [tám kiểm tra gộp đều đạt](../../lab/results/pytest-m1-m4.txt). M3 có đủ bốn lượt đối chứng và dữ liệu merge đúng sau replay. M5 chưa triển khai.
+Cả năm phần đã hoàn thành các kiểm tra theo đề. Lượt tự kiểm cuối đạt [10/10 test core](../../lab/results/pytest-core.txt), [18/18 test edge và FROZEN](../../lab/results/pytest-edge.txt); [17/17 file khóa nguyên vẹn](../../lab/results/frozen-final.txt). M3 có đủ bốn lượt đối chứng và xác nhận dữ liệu merge đúng sau replay.
 
 Kết quả phản ánh engine mô phỏng trong lab, chưa phải vận hành một hệ thống PostgreSQL/Kafka/Debezium thật.
 

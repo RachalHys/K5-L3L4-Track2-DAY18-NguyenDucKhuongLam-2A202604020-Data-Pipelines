@@ -1,0 +1,96 @@
+{
+  "template_sha256": "8401b38caccbcbb0061aa18106c96582e7a20fefe941f5f5af14d4bdaeb6a8af",
+  "schemas": {
+    "v1_baseline": {
+      "compatible": true,
+      "registered_version": 1,
+      "breaking_fields": [],
+      "reasons": []
+    },
+    "v2_additive_with_default": {
+      "compatible": true,
+      "registered_version": 2,
+      "breaking_fields": [],
+      "reasons": []
+    },
+    "v3_breaking_required_no_default": {
+      "compatible": false,
+      "registered_version": null,
+      "breaking_fields": [
+        "customs_clearance_code"
+      ],
+      "reasons": [
+        "New required field 'customs_clearance_code' has no default"
+      ]
+    },
+    "v4_breaking_type_change": {
+      "compatible": false,
+      "registered_version": null,
+      "breaking_fields": [
+        "cod_amount_vnd"
+      ],
+      "reasons": [
+        "Field 'cod_amount_vnd' changed type from int to string"
+      ]
+    }
+  },
+  "accepted_versions": 2,
+  "latest_schema_name": "v2_additive_with_default",
+  "additional_fields": [
+    {
+      "field": {
+        "name": "extra",
+        "type": "int",
+        "required": true,
+        "default": 0
+      },
+      "result": {
+        "compatible": true,
+        "registered_version": 2,
+        "breaking_fields": [],
+        "reasons": []
+      }
+    },
+    {
+      "field": {
+        "name": "extra",
+        "type": "boolean",
+        "required": true,
+        "default": false
+      },
+      "result": {
+        "compatible": true,
+        "registered_version": 2,
+        "breaking_fields": [],
+        "reasons": []
+      }
+    },
+    {
+      "field": {
+        "name": "extra",
+        "type": "string",
+        "required": true,
+        "default": null
+      },
+      "result": {
+        "compatible": true,
+        "registered_version": 2,
+        "breaking_fields": [],
+        "reasons": []
+      }
+    },
+    {
+      "field": {
+        "name": "extra",
+        "type": "string",
+        "required": false
+      },
+      "result": {
+        "compatible": true,
+        "registered_version": 2,
+        "breaking_fields": [],
+        "reasons": []
+      }
+    }
+  ]
+}

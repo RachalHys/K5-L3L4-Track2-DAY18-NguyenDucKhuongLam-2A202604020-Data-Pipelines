@@ -1,0 +1,164 @@
+FFFFFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+___________ test_m1_batch_misses_hard_delete_and_intermediate_state ____________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+
+    def test_m1_batch_misses_hard_delete_and_intermediate_state(lab):
+        res = lab.run_delete_visibility_drill()
+>       assert res["batch_saw_delete"] is False
+E       assert True is False
+
+lab/tests/autograder/test_lab.py:11: AssertionError
+_________ test_m1_cdc_captures_delete_tombstone_and_intermediate_hops __________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+
+    def test_m1_cdc_captures_delete_tombstone_and_intermediate_hops(lab):
+        res = lab.run_delete_visibility_drill()
+>       assert len(res["cdc_delete_events"]) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+lab/tests/autograder/test_lab.py:17: AssertionError
+_______________ test_m2_outbox_atomic_commit_writes_both_tables ________________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+engine = <module 'pipeline_engine' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/pipeline_engine.py'>
+
+    def test_m2_outbox_atomic_commit_writes_both_tables(lab, engine):
+        db = engine.SourceDatabase()
+        order = {
+            "shipment_id": "LX-OBX-01",
+            "depot_id": "HN-CG",
+            "cod_amount_vnd": 620000,
+            "status": "CREATED",
+            "updated_at_ms": 1764665100000,
+        }
+        committed = lab.write_order_and_outbox_atomic(db, order, event_id="evt-obx-01")
+>       assert committed is True
+E       assert False is True
+
+lab/tests/autograder/test_lab.py:37: AssertionError
+_______ test_m2_outbox_rolls_back_both_on_failure_preventing_dual_write ________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+engine = <module 'pipeline_engine' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/pipeline_engine.py'>
+
+    def test_m2_outbox_rolls_back_both_on_failure_preventing_dual_write(lab, engine):
+        db = engine.SourceDatabase()
+        order = {
+            "shipment_id": "LX-OBX-FAIL",
+            "depot_id": "HN-DD",
+            "cod_amount_vnd": 990000,
+            "status": "CREATED",
+            "updated_at_ms": 1764665200000,
+        }
+>       with pytest.raises(RuntimeError):
+E       Failed: DID NOT RAISE <class 'RuntimeError'>
+
+lab/tests/autograder/test_lab.py:51: Failed
+_______ test_m2_outbox_router_keys_by_aggregateid_for_partition_ordering _______
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+engine = <module 'pipeline_engine' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/pipeline_engine.py'>
+
+    def test_m2_outbox_router_keys_by_aggregateid_for_partition_ordering(lab, engine):
+        broker = engine.LocalKafkaBroker()
+        broker.create_topic("logix.outbox.event.Shipment", num_partitions=6)
+    
+        msgs = []
+        for idx, status in enumerate(["CREATED", "IN_TRANSIT", "COD_COLLECTED"], start=1):
+            rec = {
+                "id": f"evt-{idx}",
+                "aggregatetype": "Shipment",
+                "aggregateid": "LX-KEY-99",
+                "type": f"Shipment{status}",
+                "payload": json.dumps({"shipment_id": "LX-KEY-99", "status": status}),
+            }
+            msgs.append(lab.route_outbox_event(broker, rec, topic_prefix="logix"))
+    
+>       assert all(m.topic == "logix.outbox.event.Shipment" for m in msgs)
+E       assert False
+E        +  where False = all(<generator object test_m2_outbox_router_keys_by_aggregateid_for_partition_ordering.<locals>.<genexpr> at 0x72fe98ab17d0>)
+
+lab/tests/autograder/test_lab.py:74: AssertionError
+_________ test_m3_crash_and_replay_merge_sink_matches_golden_checksum __________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+
+    def test_m3_crash_and_replay_merge_sink_matches_golden_checksum(lab):
+        res = lab.run_crash_and_replay_proof(crash_after_n=4)
+>       assert res["golden_count"] == 5  # 6 created minus 1 hard-deleted (LX-2003)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 0 == 5
+
+lab/tests/autograder/test_lab.py:81: AssertionError
+___________ test_m3_crash_and_replay_detects_append_sink_corruption ____________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+
+    def test_m3_crash_and_replay_detects_append_sink_corruption(lab):
+        res = lab.run_crash_and_replay_proof(crash_after_n=4)
+>       assert res["append_corrupted"] is True
+E       assert False is True
+
+lab/tests/autograder/test_lab.py:90: AssertionError
+____________ test_m4_slot_hygiene_alerts_on_wal_growth_and_recovers ____________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+
+    def test_m4_slot_hygiene_alerts_on_wal_growth_and_recovers(lab):
+        res = lab.run_slot_hygiene_drill(wal_alert_threshold_bytes=32768, noise_writes=12)
+>       assert res["lag_while_paused_bytes"] > 32768
+E       assert 0 > 32768
+
+lab/tests/autograder/test_lab.py:97: AssertionError
+_________ test_m5_schema_backward_accepts_additive_column_with_default _________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+engine = <module 'pipeline_engine' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/pipeline_engine.py'>
+
+    def test_m5_schema_backward_accepts_additive_column_with_default(lab, engine):
+        schemas = json.loads((RAW_DATA_DIR / "schema_versions.json").read_text(encoding="utf-8"))
+        reg = engine.LocalSchemaRegistry(compatibility="BACKWARD")
+    
+        r1 = lab.check_schema_evolution_backward(reg, schemas["subject"], schemas["v1_baseline"])
+>       assert r1["compatible"] is True
+E       assert False is True
+
+lab/tests/autograder/test_lab.py:107: AssertionError
+_ test_m5_schema_backward_rejects_required_column_without_default_and_type_change _
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+engine = <module 'pipeline_engine' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/pipeline_engine.py'>
+
+    def test_m5_schema_backward_rejects_required_column_without_default_and_type_change(lab, engine):
+        schemas = json.loads((RAW_DATA_DIR / "schema_versions.json").read_text(encoding="utf-8"))
+        reg = engine.LocalSchemaRegistry(compatibility="BACKWARD")
+        lab.check_schema_evolution_backward(reg, schemas["subject"], schemas["v1_baseline"])
+        lab.check_schema_evolution_backward(
+            reg, schemas["subject"], schemas["v2_additive_with_default"]
+        )
+    
+        r3 = lab.check_schema_evolution_backward(
+            reg, schemas["subject"], schemas["v3_breaking_required_no_default"]
+        )
+        assert r3["compatible"] is False
+        assert r3["registered_version"] is None
+>       assert "customs_clearance_code" in r3["breaking_fields"]
+E       AssertionError: assert 'customs_clearance_code' in []
+
+lab/tests/autograder/test_lab.py:130: AssertionError
+=========================== short test summary info ============================
+FAILED lab/tests/autograder/test_lab.py::test_m1_batch_misses_hard_delete_and_intermediate_state
+FAILED lab/tests/autograder/test_lab.py::test_m1_cdc_captures_delete_tombstone_and_intermediate_hops
+FAILED lab/tests/autograder/test_lab.py::test_m2_outbox_atomic_commit_writes_both_tables
+FAILED lab/tests/autograder/test_lab.py::test_m2_outbox_rolls_back_both_on_failure_preventing_dual_write
+FAILED lab/tests/autograder/test_lab.py::test_m2_outbox_router_keys_by_aggregateid_for_partition_ordering
+FAILED lab/tests/autograder/test_lab.py::test_m3_crash_and_replay_merge_sink_matches_golden_checksum
+FAILED lab/tests/autograder/test_lab.py::test_m3_crash_and_replay_detects_append_sink_corruption
+FAILED lab/tests/autograder/test_lab.py::test_m4_slot_hygiene_alerts_on_wal_growth_and_recovers
+FAILED lab/tests/autograder/test_lab.py::test_m5_schema_backward_accepts_additive_column_with_default
+FAILED lab/tests/autograder/test_lab.py::test_m5_schema_backward_rejects_required_column_without_default_and_type_change
+10 failed in 0.05s

@@ -1,0 +1,47 @@
+.FF.F.............                                                       [100%]
+=================================== FAILURES ===================================
+______________ test_tombstone_only_batch_does_not_crash_consumer _______________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+engine = <module 'pipeline_engine' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/pipeline_engine.py'>
+
+    def test_tombstone_only_batch_does_not_crash_consumer(lab, engine):
+        """Verify consumer gracefully commits offset on tombstone-only messages."""
+        broker = engine.LocalKafkaBroker()
+        topic = "logix.tombstone.test"
+        broker.create_topic(topic, num_partitions=2)
+        broker.produce(topic, key="LX-GHOST", value=None)
+    
+        sink = engine.CodSinkTable(mode="merge")
+        processed = lab.consume_batch_with_sink(broker, topic, "tombstone-grp", sink)
+>       assert processed == 1
+E       assert 0 == 1
+
+lab/tests/test_edge_cases.py:29: AssertionError
+______________ test_multiple_crashes_still_match_golden_checksum _______________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+
+    def test_multiple_crashes_still_match_golden_checksum(lab):
+        """Crash after 2 events, then again after 6 events — Merge Sink stays exact."""
+        res_early = lab.run_crash_and_replay_proof(crash_after_n=2)
+        res_late = lab.run_crash_and_replay_proof(crash_after_n=8)
+>       assert res_early["merge_matches_golden"] is True
+E       assert False is True
+
+lab/tests/test_edge_cases.py:37: AssertionError
+__________________ test_append_control_isolates_replayed_rows __________________
+
+lab = <module 'lab_implementation' from '/home/rachal/projects/K5-L3L4-Track2-DAY18-NguyenDucKhuongLam-2A202604020-Data-Pipelines/lab/src/template.py'>
+
+    def test_append_control_isolates_replayed_rows(lab):
+        result = lab.run_crash_and_replay_proof(crash_after_n=4)
+>       assert result["append_baseline_count"] == 12
+E       assert 0 == 12
+
+lab/tests/test_edge_cases.py:55: AssertionError
+=========================== short test summary info ============================
+FAILED lab/tests/test_edge_cases.py::test_tombstone_only_batch_does_not_crash_consumer
+FAILED lab/tests/test_edge_cases.py::test_multiple_crashes_still_match_golden_checksum
+FAILED lab/tests/test_edge_cases.py::test_append_control_isolates_replayed_rows
+3 failed, 15 passed in 0.22s

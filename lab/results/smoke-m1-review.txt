@@ -1,0 +1,7 @@
+=== LAB 18 Smoke Run (Starter Template) ===
+[M1 Delete Visibility]  batch_saw_delete=False | tombstones=1
+[M2 Outbox Atomic]      committed=False
+[M3 Crash & Replay]     merge_matches_golden=False | append_corrupted=False
+[M4 Slot Hygiene]       alert_triggered=False | lag_after_hb=-1
+[M5 Schema BACKWARD]    v1_compatible=False
+Starter template ran cleanly without crashing. Now complete TODO 1-7!

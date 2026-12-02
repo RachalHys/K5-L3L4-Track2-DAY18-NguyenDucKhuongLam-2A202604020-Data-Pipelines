@@ -1,0 +1,129 @@
+{
+  "created_at_utc": "2026-12-02T16:00:38.565296+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "pytest": "8.4.2"
+  },
+  "template_sha256": "36603b5435c22d08962e14100c7ddc1216e2e1035f3aa92cb52c6871b465cc93",
+  "seed_sha256": "e41ad0ab70d1ac359c6a82fc8899cc6e6471eb250d579da123c4c9acbbb88878",
+  "checks_passed": [
+    "default_seed",
+    "custom_seed_and_ids",
+    "repeat_isolation"
+  ],
+  "default_seed": {
+    "batch_shipment_ids": [
+      "LX-1001",
+      "LX-1002",
+      "LX-1003",
+      "LX-1004",
+      "LX-1005",
+      "LX-1006",
+      "LX-1007",
+      "LX-1008",
+      "LX-HOP-001"
+    ],
+    "batch_saw_delete": false,
+    "batch_saw_intermediate_failed": false,
+    "cdc_delete_events": [
+      {
+        "key": "LX-DEL-001",
+        "value": {
+          "op": "d",
+          "lsn": 14,
+          "ts_ms": 1764664000000,
+          "before": {
+            "cod_amount_vnd": 1500000,
+            "depot_id": "HN-CG",
+            "shipment_id": "LX-DEL-001",
+            "status": "CREATED",
+            "updated_at_ms": 1764657900000
+          },
+          "after": null,
+          "source": {
+            "db": "logix_ops",
+            "table": "cod_shipments"
+          }
+        }
+      }
+    ],
+    "tombstone_events": [
+      {
+        "key": "LX-DEL-001",
+        "value": null
+      }
+    ],
+    "cdc_hop_statuses": [
+      "CREATED",
+      "IN_TRANSIT",
+      "DELIVERY_FAILED",
+      "COD_COLLECTED"
+    ]
+  },
+  "custom_seed_input": [
+    {
+      "shipment_id": "CUSTOM-HOP",
+      "depot_id": "HN-CG",
+      "cod_amount_vnd": 450000,
+      "status": "QUEUED",
+      "updated_at_ms": 1764655200000
+    },
+    {
+      "shipment_id": "CUSTOM-DEL",
+      "depot_id": "HN-DD",
+      "cod_amount_vnd": 1250000,
+      "status": "IN_TRANSIT",
+      "updated_at_ms": 1764655500000
+    },
+    {
+      "shipment_id": "UNRELATED-FAILED",
+      "depot_id": "HN-HM",
+      "cod_amount_vnd": 0,
+      "status": "DELIVERY_FAILED",
+      "updated_at_ms": 1764655800000
+    }
+  ],
+  "custom_seed": {
+    "batch_shipment_ids": [
+      "CUSTOM-HOP",
+      "UNRELATED-FAILED"
+    ],
+    "batch_saw_delete": false,
+    "batch_saw_intermediate_failed": false,
+    "cdc_delete_events": [
+      {
+        "key": "CUSTOM-DEL",
+        "value": {
+          "op": "d",
+          "lsn": 7,
+          "ts_ms": 1764664000000,
+          "before": {
+            "cod_amount_vnd": 1250000,
+            "depot_id": "HN-DD",
+            "shipment_id": "CUSTOM-DEL",
+            "status": "IN_TRANSIT",
+            "updated_at_ms": 1764655500000
+          },
+          "after": null,
+          "source": {
+            "db": "logix_ops",
+            "table": "cod_shipments"
+          }
+        }
+      }
+    ],
+    "tombstone_events": [
+      {
+        "key": "CUSTOM-DEL",
+        "value": null
+      }
+    ],
+    "cdc_hop_statuses": [
+      "QUEUED",
+      "IN_TRANSIT",
+      "DELIVERY_FAILED",
+      "COD_COLLECTED"
+    ]
+  }
+}
